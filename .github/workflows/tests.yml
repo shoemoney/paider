@@ -110,7 +110,9 @@ jobs:
       # no network, no provider credentials, no spend. If this step ever needs a secret,
       # something has leaked out of tests/Live and that is the bug, not the missing secret.
       - name: Run the hermetic suite
-        run: vendor/bin/pest
+        run: |
+          set -euo pipefail
+          vendor/bin/pest 2>&1 | tee "$RUNNER_TEMP/paider-pest.log"
 
       # The README, ROADMAP and this file all quote a test count, and a hand-maintained number is
       # wrong within one commit of any change — it was wrong three times in one day (518, 527,
@@ -125,7 +127,7 @@ jobs:
       - name: Docs quote the measured test count
         run: |
           set -euo pipefail
-          line="$(vendor/bin/pest 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^ *Tests:' | tail -1)"
+          line="$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/paider-pest.log" | grep -E '^ *Tests:' | tail -1)"
           expected="$(printf '%s' "$line" | sed -n 's/.*[^0-9]\([0-9][0-9]*\) passed.*/\1/p')"
           if [ -z "$expected" ]; then
             echo "::error::could not parse a passed count from: ${line}"
