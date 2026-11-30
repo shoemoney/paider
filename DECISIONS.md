@@ -372,7 +372,8 @@ solved by the framework Paider is built on.** Nothing needed to be written.
 Prompt::fallbackWhen(windows_os() || $this->laravel->runningUnitTests());
 ```
 
-…and registers a Symfony Question Helper fallback for ten of the eleven input prompts. Laravel
+…and, at the time of this measurement, registered a Symfony Question Helper fallback for ten
+of the eleven input prompts. Laravel
 Zero's `Command` extends `Illuminate\Console\Command`, so Paider inherits all of it for free. The
 `RuntimeException('Prompts is not currently supported on Windows')` in `Prompt::checkEnvironment()`
 is only reachable when `laravel/prompts` is used **standalone**, outside a Laravel console kernel.
@@ -413,10 +414,11 @@ Typed number instead of arrow keys. Worse, not bad, and only on the input path.
 
 ### Two real findings
 
-1. **`NumberPrompt` has no fallback registered and does reach the Windows guard.** Every other
-   input prompt is covered; `number()` alone would throw `RuntimeException` on native Windows.
-   **Do not call `number()`** — use `text()` with numeric validation, or register a fallback in
-   Paider's own base command. Guarded by `tests/Feature/PromptsWindowsFallbackTest.php`.
+1. **The original `NumberPrompt` gap is fixed in Laravel Zero 13** (checked 2026-11-28).
+   The framework used in the original measurement omitted its fallback, so `number()` would
+   reach the Windows guard. `Illuminate\Console\Concerns\ConfiguresPrompts` now registers a
+   numeric input fallback. `tests/Feature/PromptsWindowsFallbackTest.php` requires it alongside
+   the other input prompts.
 2. **Spinner animation confirmed dead without pcntl** — 6 frames with `pcntl`, 1 static frame
    (`⠶`) without. Exactly the cosmetic cost PLAN.md Correction 2 predicted and accepted. The
    progress bar is unaffected: it renders and advances fully either way.
